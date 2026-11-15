@@ -1,0 +1,19 @@
+# One-click deploy on Render: New > Blueprint > pick this repo.
+services:
+  - type: web
+    name: ala-janb
+    runtime: node
+    plan: starter
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: HOUSE_PASSWORD
+        generateValue: true
+      - key: DATA_DIR
+        value: /var/data
+    disk:
+      name: ala-janb-data
+      mountPath: /var/data
+      sizeGB: 1

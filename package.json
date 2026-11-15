@@ -1,0 +1,16 @@
+{
+  "name": "ala-janb",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Ala Janb: a two-wheel arcade racer with a car radio. Game client and game server.",
+  "type": "module",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js"
+  },
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}
