@@ -3,7 +3,9 @@
 import express from 'express';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import http from 'node:http';
 import { store } from './store.js';
+import { attachRooms } from './rooms.js';
 
 const PORT = process.env.PORT || 3000;
 const HOUSE_PASSWORD = process.env.HOUSE_PASSWORD || '';
@@ -88,4 +90,18 @@ app.get('/house', guard, (req, res) => {
 });
 
 app.use(express.static(ROOT, { extensions: ['html'], maxAge: '1h' }));
-app.listen(PORT, () => console.log(`Ala Janb on :${PORT}`));
+// wallets: the server holds every player's pearls; the client reports what it earned or spent outside live pots
+app.get('/api/wallet/:id', (req, res) => {
+  if (!ID.test(req.params.id)) return res.sendStatus(400);
+  res.json({ pearls: store.wallet(req.params.id) });
+});
+app.post('/api/wallet/:id', (req, res) => {
+  if (!ID.test(req.params.id)) return res.sendStatus(400);
+  const d = Math.trunc(+req.body.d || 0);
+  if (Math.abs(d) > 50000) return res.status(400).json({ error: 'too big' });
+  res.json({ pearls: store.addWallet(req.params.id, d) });
+});
+
+const server = http.createServer(app);
+attachRooms(server);
+server.listen(PORT, () => console.log(`Ala Janb on :${PORT}`));

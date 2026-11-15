@@ -116,7 +116,14 @@ button:focus-visible{outline:2px solid var(--rose);outline-offset:2px}
 .hsTable th,.hsTable td{text-align:left;padding:5px 4px;border-bottom:1px solid var(--line)}
 .hsTable th{color:var(--muted);font-weight:500}
 .linkish{background:none;border:0;color:var(--muted);text-decoration:underline;font-size:11.5px;cursor:pointer}
-#stakeOv{background:rgba(21,12,17,.92);justify-content:center}
+#stakeOv,#lobbyOv{background:rgba(21,12,17,.92);justify-content:center}
+#lbyTitle{font-size:44px}
+.seats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:min(320px,100%)}
+.seat{display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 6px;border:1px solid var(--line);border-radius:10px;background:rgba(58,18,25,.45)}
+.seat img{width:52px;height:52px;border-radius:50%;object-fit:cover;object-position:50% 0;border:2px solid var(--ember)}
+.seat b{font-size:13px}.seat small{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.seat.empty{opacity:.45;border-style:dashed;min-height:94px;justify-content:center}
+.live{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.12em;color:#1a0c0f;background:#7ee081;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:2px}
 .stakeBox{width:min(300px,100%);display:grid;gap:6px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:rgba(58,18,25,.45)}
 .stakeBox div{display:flex;justify-content:space-between;align-items:baseline;position:relative;font-size:13px;color:var(--muted)}
 .stakeBox b{color:var(--cream);font-size:16px;font-variant-numeric:tabular-nums}
@@ -413,6 +420,13 @@ details.howto .how{margin-top:10px}
       <p class="note" id="revNote"></p>
       <button class="cta" id="revBuy" type="button">Revive</button>
       <button class="ghost" id="revNo" type="button">Nah, end it <span id="revT">6</span></button>
+    </div>
+    <div class="ov" id="lobbyOv" hidden>
+      <span class="eyebrow"><span lang="ar">رهان</span> · Live lobby · ◆ <span id="lbyStake">100</span></span>
+      <p class="endTitle" id="lbyTitle">Finding racers</p>
+      <div class="seats" id="lbySeats"></div>
+      <p class="note" id="lbyNote"></p>
+      <button class="ghost" id="lbyLeave" type="button">Leave and get my pearls back</button>
     </div>
     <div class="ov" id="stakeOv" hidden>
       <span class="eyebrow"><span lang="ar">رهان</span> · Rahan</span>
@@ -766,8 +780,9 @@ function makeRival(ci, z, x) {
 }
 function newGame() {
   // every run is seeded from a code, so any run can be shared and replayed on the same road
-  runCode = chal ? chal.code : `${MAP_CODE[mapKey]}-${1000 + Math.floor(Math.random() * 9000)}`;
-  seed = chal ? chal.seed : codeSeed(runCode);
+  const live = mode === 'pot' && NET.room;
+  runCode = live ? NET.room.code : chal ? chal.code : `${MAP_CODE[mapKey]}-${1000 + Math.floor(Math.random() * 9000)}`;
+  seed = chal && !live ? chal.seed : codeSeed(runCode);
   srng = mulberry(seed);
   const ch = loadout(driver), pot = mode === 'pot' && running === false && entry > 0;
   S = {
@@ -781,7 +796,8 @@ function newGame() {
   // a starting grid of the five other characters
   const grid = [[18, -3], [-16, 3], [70, -1.5], [-55, 1.5], [130, 0]];
   const nR = mode === 'solo' ? 0 : mode === 'pot' && entry ? 3 : 5;
-  CHARS.forEach((c, i) => { if (i !== driver && S.rivals.length < nR) { const [z, x] = grid[S.rivals.length]; S.rivals.push(makeRival(i, z, x)); } });
+  if (live) NET.room.seats.forEach((st, i) => { if (i === NET.room.you) return; const r = makeRival(st.ci, 0, [-3, 3, -1.5, 1.5][i]); r.remote = true; r.sid = i; r.name = st.name; r.human = !st.bot; S.rivals.push(r); });
+  else CHARS.forEach((c, i) => { if (i !== driver && S.rivals.length < nR) { const [z, x] = grid[S.rivals.length]; S.rivals.push(makeRival(i, z, x)); } });
   camX = roadC(S.p.z);
   window.__S = S;
 }
@@ -1103,6 +1119,7 @@ function endGame(why) {
   const order = standings();
   const rows = order.map((e, i) => ({ ...e, place: i + 1, final: Math.floor(e.score) + PLACE_BONUS[i] }));
   const me = rows.find(e => e.me);
+  if (mode === 'pot' && NET.room) return finishOnline();
   if (mode === 'pot' && entry) return endPot(rows, me);
   if (mode === 'solo') return endSolo(why);
   S.score = me.final;
@@ -1152,6 +1169,7 @@ function update(dt) {
   const V = Vb * ch.speed * (1 - S.slow) * (onSand && !S.boost ? .62 : 1) * (S.boost > 0 ? 1.5 : 1) * (S.flat > 0 ? .78 : 1);
   S.speed = V;
   S.score += V * dt / 1.4;
+  if (NET.room && mode === 'pot' && running && (NET.sendT -= dt) <= 0) { NET.sendT = .1; netSend({ t: 'st', x: +p.x.toFixed(2), z: +p.z.toFixed(1), s: Math.floor(S.score), tl: p.tail, dn: S.inv > 0 ? 1 : 0 }); }
 
   S.nextDrop -= dt;
   if (S.nextDrop <= 0 && S.drop <= 0) { S.drop = 7; S.nextDrop = 26; onAir('The beat dropped. Everything pays double. Go go go.'); floatText(S.p.x, S.p.z + 6, 'Drop! x2', '#ffd36b', true); }
@@ -1213,6 +1231,15 @@ function update(dt) {
 
   S.near = S.rivals.filter(r => r.down <= 0).sort((a, b) => Math.abs(a.z - p.z) - Math.abs(b.z - p.z)).slice(0, 2);
   for (const r of S.rivals) {
+    // live opponents: follow the positions the server streams, draw their trail, no AI
+    if (r.remote) {
+      const q = NET.pos[r.sid];
+      if (q) { const k = Math.min(1, dt * 6), ox = r.x; r.z = Math.max(r.z, lerp(r.z, q.z, k)); r.x = lerp(r.x, q.x, k); r.vx = dt ? (r.x - ox) / dt : 0; r.tail = Math.min(12, q.tl); r.down = q.dn ? .2 : 0; }
+      const act = r.z > p.z - D - 20 && r.z < p.z + 160;
+      if (!act) { if (r.active) { r.active = false; r.trail = []; r.orbs = []; } continue; }
+      if (!r.active) { r.active = true; r.trail = []; }
+      tiltTowards(r, dt); stepTrail(r); continue;
+    }
     // everyone keeps racing even off screen; a light rubber band keeps the pack close
     if (r.down > 0) { r.down -= dt; if (r.down <= 0) { r.x = clamp(r.x, -LANE + 1, LANE - 1); r.tail = 1; r.gp = 0; } continue; }
     const band = 1 + clamp((p.z - r.z) / 900, -.08, .08);
@@ -2585,13 +2612,14 @@ document.addEventListener('visibilitychange', () => {
 });
 
 let mode = 'race', entry = 0;
-function start(m, fee) {
+function start(m, fee, online) {
   mode = m === 'pot' ? 'pot' : m === 'solo' ? 'solo' : 'race'; entry = mode === 'pot' ? fee : 0;
-  if (mode === 'pot') { if (souq.pearls < entry) return; souq.pearls -= entry; saveSouq(); showCard(); }
+  if (!online) NET.room = null;
+  if (mode === 'pot' && !online) { if (souq.pearls < entry) return; souq.pearls -= entry; saveSouq(); showCard(); }
   initAudio();
   document.querySelector('.hud').classList.toggle('solo', mode === 'solo'); $('timeLbl').textContent = mode === 'solo' ? 'Distance' : 'Time';
   newGame(); hud(true);
-  if (mode === 'pot') onAir(`Pearl pot! Four racers, ${(entry * 4).toLocaleString()} pearls on the line. Sixty seconds. Go!`);
+  if (mode === 'pot') onAir(`${online ? 'Live pot' : 'Pearl pot'}! Four racers, ${(entry * 4).toLocaleString()} pearls on the line. Sixty seconds. Go!`);
   $('startOv').hidden = true; $('endOv').hidden = true;
   running = true;
   if (mode === 'solo') onAir(`Solo run on ${MAP().name}. Nobody to beat but yourself.`); else if (mode !== 'pot') { onAir('Engines on. Whoever brakes first is buying shawarma.'); floatText(S.p.x, S.p.z + 6, 'Yalla!', '#ffd36b', true); }
@@ -2610,25 +2638,30 @@ function askStake(n) {
   $('stkMsg').textContent = ok ? 'Three rivals are putting up the same. Winner takes 60%.' : `You need ◆ ${(n - souq.pearls).toLocaleString()} more.`;
   $('stakeOv').classList.remove('paid'); $('stakeOv').hidden = false; $('stkGo').disabled = false; $('stkGo').focus();
 }
-function payStake() {
-  if (souq.pearls < stakeAmt) { $('stakeOv').hidden = true; openBank(); return; }
-  $('stkGo').disabled = true;
-  const from = souq.pearls, to = from - stakeAmt, t0 = performance.now();
+function animateStake(from, to, done) {
+  const t0 = performance.now();
   $('stakeOv').classList.add('paid'); sfx('item');
   (function tick(now) {
     const k = Math.min(1, (now - t0) / 700);
     $('stkBal').textContent = Math.round(from + (to - from) * k).toLocaleString();
     if (k < 1) requestAnimationFrame(tick);
-    else { $('stkMsg').textContent = `◆ ${stakeAmt.toLocaleString()} is in. Pot ◆ ${(stakeAmt * 4).toLocaleString()}. Yalla!`; setTimeout(() => { $('stakeOv').hidden = true; start('pot', stakeAmt); }, 900); }
+    else { $('stkMsg').textContent = `◆ ${stakeAmt.toLocaleString()} is in. Pot ◆ ${(stakeAmt * 4).toLocaleString()}. Yalla!`; setTimeout(done, 900); }
   })(t0);
+}
+function payStake() {
+  if (souq.pearls < stakeAmt) { $('stakeOv').hidden = true; openBank(); return; }
+  $('stkGo').disabled = true;
+  if (NET.ok) { $('stkMsg').textContent = 'Booking your seat…'; netHello(); netSend({ t: 'join', map: mapKey, stake: stakeAmt }); return; }
+  animateStake(souq.pearls, souq.pearls - stakeAmt, () => { $('stakeOv').hidden = true; start('pot', stakeAmt); });
 }
 document.querySelectorAll('[data-pot]').forEach(b => b.addEventListener('click', () => askStake(+b.dataset.pot)));
 $('stkGo').addEventListener('click', payStake);
+$('lbyLeave').addEventListener('click', () => netSend({ t: 'leave' }));
 $('houseBtn').addEventListener('click', openHouse);
 $('hsClose').addEventListener('click', () => { $('houseOv').hidden = true; $('houseBtn').focus(); });
 if (location.hash === '#house') setTimeout(openHouse, 300);
 $('stkNo').addEventListener('click', () => { $('stakeOv').hidden = true; });
-$('againBtn').addEventListener('click', () => { if (mode === 'pot' && souq.pearls < entry) { $('endOv').hidden = true; $('startOv').hidden = false; newGame(); seedAttract(); return; } start(mode, entry); });
+$('againBtn').addEventListener('click', () => { if (mode === 'pot' && NET.ok) { $('endOv').hidden = true; $('startOv').hidden = false; newGame(); seedAttract(); askStake(entry); return; } if (mode === 'pot' && souq.pearls < entry) { $('endOv').hidden = true; $('startOv').hidden = false; newGame(); seedAttract(); return; } start(mode, entry); });
 $('menuBtn').addEventListener('click', () => { $('endOv').hidden = true; $('startOv').hidden = false; newGame(); seedAttract(); showCard(); refreshBoard(); $('startOv').scrollTop = 0; });
 
 /* ---------- item icons, drawn once ---------- */
@@ -2676,7 +2709,23 @@ const SOUQ = [
 ];
 let souq = { pearls: 1000, owned: [], paint: '', roof: '' };
 try { const v = JSON.parse(localStorage.getItem('sayyara-souq') || 'null'); if (v && Array.isArray(v.owned)) souq = { ...souq, ...v }; } catch (e) {}
-const saveSouq = () => { try { localStorage.setItem('sayyara-souq', JSON.stringify(souq)); } catch (e) {} };
+const saveSouq = () => { try { localStorage.setItem('sayyara-souq', JSON.stringify(souq)); } catch (e) {} syncWallet(); };
+// online, the server holds the pearls: local earnings and spends are sent as a running difference
+let walletT = 0;
+function syncWallet() {
+  if (!NET.wallet) return;
+  clearTimeout(walletT);
+  walletT = setTimeout(async () => {
+    const d = souq.pearls - NET.synced; if (!d) return;
+    const sent = souq.pearls; NET.synced = sent;
+    try {
+      const r = await fetch(`${API}/api/wallet/${ME}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ d }) }).then(x => x.json());
+      if (souq.pearls === sent) { souq.pearls = r.pearls; try { localStorage.setItem('sayyara-souq', JSON.stringify(souq)); } catch (e) {} showCard(); }
+      NET.synced = r.pearls;
+    } catch (e) { NET.synced -= d; }
+  }, 400);
+}
+function setBalance(b) { if (!Number.isFinite(b)) return; souq.pearls = b; NET.synced = b; try { localStorage.setItem('sayyara-souq', JSON.stringify(souq)); } catch (e) {} showCard(); }
 const FREE_FOR_NOW = false;
 // Ghawwas, the pearl store: packs priced in dollars, bigger packs carry a bonus
 const PACKS = [
@@ -2781,7 +2830,7 @@ function renderSouq() {
 function showCard() {
   const c = loadout(driver);
   $('cName').textContent = c.name; $('cCar').textContent = c.car + (souq.paint ? ' · ' + SOUQ.find(x => x.id === souq.paint).name : '');
-  $('rahBal').textContent = `Your balance: ◆ ${souq.pearls.toLocaleString()}`;
+  $('rahBal').innerHTML = ''; $('rahBal').append(`Your balance: ◆ ${souq.pearls.toLocaleString()}`); if (typeof NET !== 'undefined' && NET.ok) { const l = document.createElement('span'); l.className = 'live'; l.textContent = 'LIVE · real players'; $('rahBal').appendChild(l); }
   $('pearlsBtn').textContent = 'Souq: get your hayba up'; $('bankBtn').textContent = `◆ ${souq.pearls.toLocaleString()} · get pearls`;
 }
 const prevCv = $('carPrev'), prevCtx = prevCv.getContext('2d');
@@ -2880,10 +2929,83 @@ function serverDB(base) {
     }; }
   };
 }
+// live lobbies over a WebSocket to the game server
+const NET = { ws: null, ok: false, wallet: false, synced: 0, room: null, pos: {}, sendT: 0, queued: null, lobbyT: 0 };
+const netSend = m => { if (NET.ws && NET.ws.readyState === 1) NET.ws.send(JSON.stringify(m)); };
+function netHello() { netSend({ t: 'hello', id: ME, name: nickName() || CHARS[driver].name, ci: driver }); }
+function netConnect() {
+  if (API === null || NET.ws || !ME) return;
+  const url = (API || location.origin).replace(/^http/, 'ws') + '/ws';
+  try { NET.ws = new WebSocket(url); } catch (e) { return; }
+  NET.ws.onopen = () => { NET.ok = true; netHello(); showCard(); };
+  NET.ws.onclose = () => { NET.ok = false; NET.ws = null; if (NET.queued) hideLobby(); showCard(); setTimeout(netConnect, 3000); };
+  NET.ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (x) { return; } netMsg(m); };
+}
+function netMsg(m) {
+  if (m.t === 'hi') setBalance(m.balance);
+  else if (m.t === 'queued') { NET.queued = m; animateStake(souq.pearls, m.balance, () => { setBalance(m.balance); $('stakeOv').hidden = true; showLobby(m.stake); }); }
+  else if (m.t === 'lobby') renderLobby(m.seats, m.startsIn);
+  else if (m.t === 'left') { setBalance(m.balance); hideLobby(); }
+  else if (m.t === 'err') { $('stkMsg').textContent = m.msg; $('stkGo').disabled = false; $('stakeOv').classList.remove('paid'); }
+  else if (m.t === 'start') {
+    NET.room = m; NET.pos = {}; renderLobby(m.seats, m.startsIn, true);
+    if (mapKey !== m.map) pickMap(m.map, true);
+    let n = Math.ceil(m.startsIn / 1000);
+    const cd = () => { $('lbyTitle').textContent = n > 0 ? ['', '١', '٢', '٣', '٤'][n] || n : 'دعس!'; if (n-- > 0) setTimeout(cd, 1000); else { hideLobby(); start('pot', m.stake, true); } };
+    clearInterval(NET.lobbyT); cd();
+  }
+  else if (m.t === 'ps' && NET.room) { for (const [sid, x, z, tl, dn] of m.p) if (sid !== NET.room.you) NET.pos[sid] = { x, z, tl, dn }; }
+  else if (m.t === 'result') showOnlineResult(m);
+}
+function showLobby(stake) {
+  $('lbyStake').textContent = stake.toLocaleString(); $('lbyTitle').textContent = 'Finding racers'; $('lbyLeave').hidden = false;
+  $('lobbyOv').hidden = false; renderLobby([{ name: nickName() || CHARS[driver].name, ci: driver }], 12000);
+}
+function hideLobby() { $('lobbyOv').hidden = true; NET.queued = null; clearInterval(NET.lobbyT); }
+function renderLobby(seats, startsIn, locked) {
+  const box = $('lbySeats'); box.textContent = '';
+  for (let i = 0; i < 4; i++) {
+    const st = seats[i], d = document.createElement('div'); d.className = 'seat' + (st ? '' : ' empty');
+    if (st) { const im = document.createElement('img'); im.alt = ''; im.src = FACES[st.ci]; const b = document.createElement('b'); b.textContent = st.name; const sm = document.createElement('small'); sm.textContent = st.bot ? 'bot' : 'live'; d.append(im, b, sm); }
+    else { const b = document.createElement('b'); b.textContent = 'Waiting…'; d.appendChild(b); }
+    box.appendChild(d);
+  }
+  $('lbyLeave').hidden = !!locked;
+  clearInterval(NET.lobbyT);
+  if (locked) { $('lbyNote').textContent = 'Seats locked. Same road for everyone.'; return; }
+  const end = Date.now() + startsIn;
+  const upd = () => { $('lbyNote').textContent = `Starting in ${Math.max(0, Math.ceil((end - Date.now()) / 1000))}s. Empty seats go to bots.`; };
+  upd(); NET.lobbyT = setInterval(upd, 250);
+}
+function finishOnline() {
+  netSend({ t: 'fin', z: S.p.z, s: S.score });
+  $('endMap').textContent = `${MAP().name} · live pot`;
+  $('endTitle').textContent = 'Photo finish…'; $('endScore').textContent = '…';
+  $('finish').textContent = 'Waiting for the other racers to cross the line.';
+  $('endList').textContent = ''; $('endNote').textContent = ''; $('newBest').hidden = true;
+  $('endOv').hidden = false; $('itemBtn').classList.remove('ready', 'rolling');
+  for (const id of ['offTag', 'offBar', 'hazTag', 'itemCard', 'useHint']) $(id).hidden = true;
+}
+function showOnlineResult(m) {
+  running = false;
+  const me = m.rows.find(r => r.sid === m.you), place = m.rows.indexOf(me) + 1;
+  setBalance(m.balance);
+  house.unshift({ ts: Date.now(), map: MAP().name, entry: NET.room ? NET.room.stake : entry, players: m.rows.length, pot: m.pot, cut: m.pot - m.rows.reduce((a, r) => a + r.pay, 0), paid: m.rows.reduce((a, r) => a + r.pay, 0), cur: 'pearls', winner: m.rows[0].name });
+  try { localStorage.setItem('sayyara-house', JSON.stringify(house.slice(0, 200))); } catch (e) {}
+  $('endMap').textContent = `${MAP().name} · live pot`;
+  $('endTitle').textContent = place === 1 ? "You ate. The pot's yours." : place === m.rows.length ? 'The house says thanks.' : `${ord(place)} place`;
+  $('endScore').textContent = '◆ ' + me.pay.toLocaleString();
+  $('finish').textContent = `Pot ◆ ${m.pot.toLocaleString()} · house 5% · paid ◆ ${m.pool.toLocaleString()} (60 / 30 / 5 / 5)`;
+  fillList($('endList'), m.rows.map((r, i) => ({ place: i + 1, ci: r.ci, name: r.name + (r.bot ? ' (bot)' : ''), sub: `${r.z.toLocaleString()} m`, score: r.pay, me: r.sid === m.you })));
+  $('endNote').textContent = `Balance ◆ ${souq.pearls.toLocaleString()}.`;
+  $('againBtn').textContent = `Again · ◆ ${entry}`;
+  $('endOv').hidden = false;
+  NET.room = null;
+}
 async function initOnline() {
   try { const n = localStorage.getItem('sayyara-nick'); if (n) $('nick').value = n; } catch (e) {}
   if (API !== null) {
-    try { const r = await fetch(`${API}/api/health`); if (r.ok) { DB = serverDB(API); ME = deviceId(); } } catch (e) {}
+    try { const r = await fetch(`${API}/api/health`); if (r.ok) { DB = serverDB(API); ME = deviceId(); const w = await fetch(`${API}/api/wallet/${ME}`).then(x => x.json()); NET.wallet = true; setBalance(w.pearls); netConnect(); } } catch (e) {}
     refreshBoard(); return;
   }
   if (!window.claude || !window.claude.use) { refreshBoard(); return; }
