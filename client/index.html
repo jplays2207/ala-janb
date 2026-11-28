@@ -260,6 +260,47 @@ button:focus-visible{outline:2px solid var(--rose);outline-offset:2px}
 #ticker{font-size:12.5px;line-height:1.35;color:var(--cream);min-height:2.7em}
 #ticker b{color:var(--ember);font-weight:500}
 
+
+/* Home: slim top bar (logo, souq, pearls, help), short banner, then mode → map → driver → go. Built to fit one phone screen. */
+.topbar{position:sticky;top:0;z-index:5;width:calc(100% + 32px);margin:-16px -16px 0;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;
+  background:linear-gradient(180deg,rgba(21,12,17,.98),rgba(21,12,17,.9));border-bottom:1px solid var(--line);flex:none}
+.logo.sm{gap:7px;flex-wrap:nowrap}
+.logo.sm .ar{font-size:22px}.logo.sm .en{font-size:22px}
+.tbBtns{display:flex;gap:6px;align-items:center}
+.pill{font:700 12px var(--sans);letter-spacing:.06em;color:var(--rose);background:#1a0c0f;border:1px solid var(--line);border-radius:999px;padding:7px 11px;cursor:pointer;white-space:nowrap}
+.pill.hot{color:#1a0c0f;background:linear-gradient(180deg,#ffd9a8,var(--ember));border-color:var(--ember)}
+.pill.icon{width:30px;height:30px;padding:0;display:grid;place-items:center;font-size:14px}
+.heroWrap{position:relative;width:100%;flex:none}
+.heroWrap .hero{aspect-ratio:1244/400}
+.heroTag{position:absolute;left:0;right:0;bottom:0;margin:0;padding:18px 10px 7px;border-radius:0 0 10px 10px;font-size:12px;color:var(--cream);
+  background:linear-gradient(180deg,rgba(21,12,17,0),rgba(21,12,17,.85));text-align:center}
+.heroTag span{font-family:var(--arabic);color:var(--copper)}
+.wideOnly{display:none}
+.logo.sm span{white-space:nowrap}
+/* on the menus the DJ line drops in under the top bar, so it never covers the start button */
+body:not(.racing) #ticker{bottom:auto;top:58px;transform:translate(-50%,-8px)}
+body:not(.racing) #ticker.show{transform:translate(-50%,0)}
+@media (max-width:360px){.logo.sm .ar,.logo.sm .en{font-size:18px}.pill{padding:6px 9px;font-size:11px}}
+.drvPick{font-family:var(--serif);font-style:italic;font-weight:600;color:var(--cream);letter-spacing:.04em;text-transform:none;font-size:15px;margin-left:4px}
+.pickLbl{margin:2px 0 -6px}
+@media (max-width:560px){
+  .topbar{width:calc(100% + 28px);margin:-12px -14px 0}
+  #startOv{gap:10px}
+  .heroWrap .hero{aspect-ratio:1244/330}
+  .mode{padding:7px 3px 6px}
+  .mode .ar{font-size:20px}
+  .mode small{font-size:9.5px;line-height:1.2}
+  .map canvas{aspect-ratio:16/8}
+  .map span{padding:3px 6px 5px}
+  .map b{font-size:12.5px}
+  .map small{display:none}
+  .drv{aspect-ratio:1/1;border-radius:50%}
+  #startOv .card{display:none}
+  #startOv .panel .note{font-size:12px}
+}
+@media (max-width:560px) and (max-height:620px){
+  .heroWrap{display:none}
+}
 /* Radio, GTA style: out of the way until you want it. A small chip shows what's on; tap it and the old head unit slides up. */
 #radio{position:absolute;left:0;right:0;bottom:0;z-index:40;transform:translateY(110%);transition:transform .28s cubic-bezier(.3,1.2,.5,1);
   padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));border-radius:14px 14px 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.6)}
@@ -420,16 +461,25 @@ details.howto .how{margin-top:10px}
     <button id="itemBtn" type="button" aria-label="Use item"><img id="itemImg" alt="" hidden><small id="itemName">Empty</small></button>
 
     <div class="ov" id="startOv">
-      <img class="hero" src="assets/hero.jpg" alt="AlUla Skies key art: SUVs on two wheels racing past giant gems under a ringed planet">
-      <div class="logo"><span class="ar" lang="ar">على جنب</span><span class="en">Ala Janb</span></div>
-      <p class="lede">Drifting on two wheels since before it was cool. One radio, five rivals, no brakes. <span lang="ar" class="arTag">ورّجينا شطارتك</span></p>
+      <div class="topbar">
+        <div class="logo sm"><span class="ar" lang="ar">على جنب</span><span class="en">Ala Janb</span></div>
+        <div class="tbBtns"><button class="pill" id="pearlsBtn" type="button">Souq</button><button class="pill hot" id="bankBtn" type="button">◆ 1,000 +</button><button class="pill icon" id="howBtn" type="button" aria-label="How to play">?</button></div>
+      </div>
+      <div class="heroWrap"><img class="hero" src="assets/hero.jpg" alt="AlUla Skies key art: SUVs on two wheels racing past giant gems under a ringed planet"><p class="heroTag"><span lang="ar">ورّجينا شطارتك</span> · One radio, five rivals, no brakes.</p></div>
+      <p class="lede wideOnly">Drifting on two wheels since before it was cool. One radio, five rivals, no brakes. <span lang="ar" class="arTag">ورّجينا شطارتك</span></p>
+      <span class="eyebrow pickLbl">What's the move?</span>
+      <div class="modes" role="group" aria-label="Game modes">
+        <button class="mode" type="button" data-mode="solo" aria-pressed="true"><span class="ar" lang="ar">سولو</span><b>Solo</b><small>No shilla. Just you and the number to beat.</small></button>
+        <button class="mode" type="button" data-mode="majlis" aria-pressed="false"><span class="ar" lang="ar">مجلس</span><b>Majlis</b><small>Drag the shilla in. Same road, loser gets roasted.</small></button>
+        <button class="mode" type="button" data-mode="rahan" aria-pressed="false"><span class="ar" lang="ar">رهان</span><b>Rahan</b><small>Put your money where your tyres are.</small></button>
+      </div>
       <span class="eyebrow pickLbl">Where we pulling up?</span>
       <div class="maps" role="group" aria-label="Maps">
         <button class="map" type="button" data-m="desert" aria-pressed="true"><canvas width="200" height="125"></canvas><span><b>AlUla Skies</b><small>Stargazing country</small></span></button>
         <button class="map" type="button" data-m="riyadh" aria-pressed="false"><canvas width="200" height="125"></canvas><span><b>Riyadh Nights</b><small>King Fahd Road</small></span></button>
         <button class="map" type="button" data-m="beach" aria-pressed="false"><canvas width="200" height="125"></canvas><span><b>Jeddah Corniche</b><small>Red Sea coast</small></span></button>
       </div>
-      <span class="eyebrow pickLbl">Who's driving, ya shabab?</span>
+      <span class="eyebrow pickLbl">Who's driving? <b class="drvPick" id="drvPick">Abu Saad</b></span>
       <div class="drivers" role="group" aria-label="Drivers">
         <button class="drv" type="button" data-d="0" aria-pressed="true" aria-label="Driver 1"><img alt="" src="assets/driver1.jpg"></button>
         <button class="drv" type="button" data-d="1" aria-pressed="false" aria-label="Driver 2"><img alt="" src="assets/driver2.jpg"></button>
@@ -442,12 +492,6 @@ details.howto .how{margin-top:10px}
         <div><b id="cName">Abu Saad</b><span class="car" id="cCar">Desert Cruiser</span>
           <small class="same">Every car drives the same. Pick your vibe, not your stats.</small>
         </div>
-      </div>
-      <span class="eyebrow pickLbl">What's the move?</span>
-      <div class="modes" role="group" aria-label="Game modes">
-        <button class="mode" type="button" data-mode="solo" aria-pressed="true"><span class="ar" lang="ar">سولو</span><b>Solo</b><small>No shilla. Just you and the number to beat.</small></button>
-        <button class="mode" type="button" data-mode="majlis" aria-pressed="false"><span class="ar" lang="ar">مجلس</span><b>Majlis</b><small>Drag the shilla in. Same road, loser gets roasted.</small></button>
-        <button class="mode" type="button" data-mode="rahan" aria-pressed="false"><span class="ar" lang="ar">رهان</span><b>Rahan</b><small>Put your money where your tyres are.</small></button>
       </div>
       <div class="online panel" id="pSolo">
         <p class="note">Endless run, one life. Grab gems, grow your trail, dodge everything. Crash once and it's over, so chase your best score.</p>
@@ -469,7 +513,6 @@ details.howto .how{margin-top:10px}
         <div class="row" id="rowPearl"><button class="mini hot" type="button" data-pot="100">Enter · ◆ 100</button><button class="mini hot" type="button" data-pot="250">◆ 250</button><button class="mini hot" type="button" data-pot="500">◆ 500</button></div>
         <button class="linkish" id="houseBtn" type="button">House ledger · see the 5% take</button>
       </div>
-      <div class="row2"><button class="ghost" id="pearlsBtn" type="button">Souq: get your hayba up</button><button class="ghost" id="bankBtn" type="button">Ghawwas · get pearls</button></div>
       <details class="howto"><summary>Wesh al-salfa? (how it works)</summary>
       <ul class="how">
         <li><b>Steer</b><span>Drag, or ← → / A D. One life, so don't sit in the sand.</span></li>
@@ -2703,7 +2746,7 @@ $('knob').addEventListener('click', () => {
 function pickDriver(i) {
   driver = i;
   document.querySelectorAll('.drv').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.d === i)));
-  $('hudFace').src = FACES[i];
+  $('hudFace').src = FACES[i]; $('drvPick').textContent = CHARS[i].name;
   try { localStorage.setItem('sayyara-driver', String(i)); } catch (e) {}
   if (!running) { newGame(); seedAttract(); }
   showCard();
@@ -2946,7 +2989,7 @@ function showCard() {
   const c = loadout(driver);
   $('cName').textContent = c.name; $('cCar').textContent = c.car + (souq.paint ? ' · ' + SOUQ.find(x => x.id === souq.paint).name : '');
   $('rahBal').innerHTML = ''; $('rahBal').append(`Your balance: ◆ ${souq.pearls.toLocaleString()}`); if (typeof NET !== 'undefined' && NET.ok) { const l = document.createElement('span'); l.className = 'live'; l.textContent = 'LIVE · real players'; $('rahBal').appendChild(l); }
-  $('pearlsBtn').textContent = 'Souq: get your hayba up'; $('bankBtn').textContent = `◆ ${souq.pearls.toLocaleString()} · get pearls`;
+  $('pearlsBtn').textContent = 'Souq'; $('bankBtn').textContent = `◆ ${souq.pearls.toLocaleString()} +`;
 }
 const prevCv = $('carPrev'), prevCtx = prevCv.getContext('2d');
 function drawPreview() {
@@ -3138,6 +3181,7 @@ $('codeIn').addEventListener('keydown', e => { if (e.key === 'Enter') setChallen
 $('tabWorld').addEventListener('click', () => setTab('world'));
 $('tabChal').addEventListener('click', () => setTab('chal'));
 $('pearlsBtn').addEventListener('click', openSouq);
+$('howBtn').addEventListener('click', () => { const d = document.querySelector('details.howto'); d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'center' }); });
 // share: the score plus the road's code, so a friend can race the exact same run
 const SHARE_URL = 'https://claude.ai/artifact/GAeRACCwKQRc51HF87jYCM';
 $('shareBtn').addEventListener('click', async () => {
