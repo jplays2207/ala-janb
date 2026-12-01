@@ -1,0 +1,15 @@
+[
+  {
+    "date": "2026-12-01",
+    "slug": "2026-12-01-kashta",
+    "title": "Kashta Fire",
+    "title_ar": "نار الكشتة",
+    "emoji": "🔥",
+    "trend": "Saudi Arabia officially enters winter (1 Dec)",
+    "trend_ar": "دخول الشتاء رسمياً في السعودية",
+    "pitch": "Keep the camp fire alive: catch logs and karak, dodge the rain.",
+    "pitch_ar": "خلّ النار شابّة: امسك الحطب والكرك وتفادى المطر.",
+    "source": "https://saudigazette.com.sa/article/666646/saudi-arabia/saudi-arabia-enters-meteorological-winter-on-tuesday",
+    "colors": ["#ff6a2b", "#1b1440"]
+  }
+]

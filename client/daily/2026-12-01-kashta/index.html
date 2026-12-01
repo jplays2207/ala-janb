@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Kashta Fire · كشتة</title>
+<meta name="description" content="Saudi winter starts today. Keep the kashta fire alive: catch logs and karak, dodge the rain.">
+<meta name="theme-color" content="#0b0f24">
+<style>
+  :root{--ink:#fff7e6;--gold:#ffb84d;--ember:#ff6a2b;--night:#0b0f24}
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;background:var(--night);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+  canvas{display:block;width:100vw;height:100dvh}
+  .hud{position:fixed;top:max(10px,env(safe-area-inset-top));left:12px;right:12px;display:flex;justify-content:space-between;align-items:center;pointer-events:none;font-weight:800}
+  .hud .score{font-size:26px;text-shadow:0 2px 0 #000}
+  .heat{width:42%;height:12px;border-radius:8px;background:#ffffff22;overflow:hidden;border:1px solid #ffffff44}
+  .heat i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ff3b1f,#ffb84d);transition:width .1s}
+  .top-btns{position:fixed;bottom:max(12px,env(safe-area-inset-bottom));right:12px;display:flex;gap:8px}
+  .chip{pointer-events:auto;background:#ffffff1a;border:1px solid #ffffff33;color:var(--ink);padding:6px 10px;border-radius:999px;font-weight:700;font-size:13px;text-decoration:none}
+  .screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px 16px;background:radial-gradient(circle at 50% 60%,#2a1405cc,#0b0f24ee 70%)}
+  .screen.hide{display:none}
+  .tag{font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);font-weight:800}
+  h1{font-size:44px;line-height:1;margin:8px 0 4px;text-shadow:0 4px 0 #6b1d00}
+  .ar{font-size:30px;color:var(--gold);margin-bottom:14px}
+  p{max-width:330px;opacity:.9;line-height:1.45;margin:6px 0}
+  .legend{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;margin:14px 0;font-size:15px;text-align:start}
+  .go{margin-top:16px;font-size:22px;font-weight:900;padding:14px 44px;border-radius:16px;border:0;background:linear-gradient(#ffb84d,#ff6a2b);color:#2a0d00;box-shadow:0 6px 0 #8a2b00;cursor:pointer}
+  .go:active{transform:translateY(4px);box-shadow:0 2px 0 #8a2b00}
+  .small{font-size:13px;opacity:.7;margin-top:12px}
+  .big{font-size:64px;font-weight:900;color:var(--gold)}
+  .row{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap;justify-content:center}
+  .ghost{background:transparent;border:2px solid #ffffff55;color:var(--ink);font-weight:800;padding:10px 18px;border-radius:14px;font-size:16px;cursor:pointer;text-decoration:none}
+  [dir=rtl] .legend{text-align:right}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="hud" id="hud" style="display:none"><div class="score" id="score">0</div><div class="heat"><i id="heat"></i></div></div>
+<div class="top-btns"><a class="chip" href="../">🎮 <span data-t="more">More games</span></a><button class="chip" id="lang">عربي</button></div>
+
+<div class="screen" id="start">
+  <div class="tag" data-t="tag">Daily drop · 1 Dec 2026</div>
+  <h1>Kashta Fire</h1>
+  <div class="ar">نار الكشتة</div>
+  <p data-t="pitch">Winter officially landed in Saudi today. 25°C and everyone's pulling out the farwa. Keep the camp fire alive.</p>
+  <div class="legend">
+    <span>🪵 ☕ 🍡 <b data-t="feed">feed it</b></span>
+    <span>💧 🌪️ <b data-t="dodge">dodge</b></span>
+  </div>
+  <p class="small" data-t="how">Drag left and right to move the fire.</p>
+  <button class="go" id="play" data-t="play">Yalla</button>
+</div>
+
+<div class="screen hide" id="over">
+  <div class="tag" data-t="out">The fire's out</div>
+  <div class="big" id="final">0</div>
+  <p id="line"></p>
+  <p class="small"><span data-t="best">Best</span>: <b id="best">0</b></p>
+  <div class="row">
+    <button class="go" id="again" data-t="again">Again</button>
+  </div>
+  <div class="row">
+    <button class="ghost" id="share" data-t="share">Share</button>
+    <a class="ghost" href="../" data-t="more">More games</a>
+  </div>
+</div>
+
+<script>
+(() => {
+const T = {
+  en:{tag:"Daily drop · 1 Dec 2026",pitch:"Winter officially landed in Saudi today. 25°C and everyone's pulling out the farwa. Keep the camp fire alive.",feed:"feed it",dodge:"dodge",how:"Drag left and right to move the fire.",play:"Yalla",out:"The fire's out",best:"Best",again:"Again",share:"Share",more:"More games",
+      lines:["Bro the kashta lasted less than the rain did 💀","Mid fire. The shabab went home.","Decent. The karak stayed warm.","Fire was fire 🔥 the whole istiraha showed up","Kashta legend. They're naming the camp after you."],
+      shared:"Copied! Send it to the group 📲",shareText:s=>`I kept the kashta fire alive for ${s} 🔥 beat me:`},
+  ar:{tag:"لعبة اليوم · ١ ديسمبر ٢٠٢٦",pitch:"رسمياً دخل الشتاء اليوم. الجو ٢٥ والكل طلّع الفروة. خلّ نار الكشتة شابّة.",feed:"زودها",dodge:"تفادى",how:"اسحب يمين ويسار تحرك النار.",play:"يلا",out:"طفت النار",best:"أفضل",again:"مرة ثانية",share:"شارك",more:"ألعاب ثانية",
+      lines:["الكشتة خلصت قبل المطر 💀","نار عادية. الشباب روّحوا.","مو بطال. الكرك ظل حار.","النار ولعت 🔥 الاستراحة كلها جات","أسطورة الكشتات. بيسمّون المخيم باسمك."],
+      shared:"انسخ! ارسلها للقروب 📲",shareText:s=>`خليت نار الكشتة شابّة ${s} 🔥 تقدر تغلبني؟`}
+};
+let lang = 'en';
+try { lang = localStorage.getItem('daily_lang') || (navigator.language||'').startsWith('ar') && 'ar' || 'en'; } catch(e){}
+const $ = id => document.getElementById(id);
+function applyLang(){
+  document.documentElement.lang = lang; document.documentElement.dir = lang==='ar'?'rtl':'ltr';
+  document.querySelectorAll('[data-t]').forEach(el=>{const v=T[lang][el.dataset.t]; if(typeof v==='string') el.textContent=v;});
+  $('lang').textContent = lang==='ar'?'EN':'عربي';
+}
+$('lang').onclick = () => { lang = lang==='ar'?'en':'ar'; try{localStorage.setItem('daily_lang',lang)}catch(e){} applyLang(); };
+applyLang();
+
+const cv = $('c'), ctx = cv.getContext('2d');
+let W, H, DPR;
+function resize(){ DPR = Math.min(2, window.devicePixelRatio||1); W = innerWidth; H = innerHeight; cv.width = W*DPR; cv.height = H*DPR; ctx.setTransform(DPR,0,0,DPR,0,0); }
+addEventListener('resize', resize); resize();
+
+const stars = Array.from({length:90},()=>({x:Math.random(),y:Math.random()*0.6,r:Math.random()*1.4+0.3,t:Math.random()*6}));
+const GOOD = [{e:'🪵',v:16,p:1},{e:'☕',v:10,p:3},{e:'🍡',v:8,p:2}];
+const BAD = [{e:'💧',v:-22},{e:'🌪️',v:-30}];
+
+let state='start', fire, items, sparks, heat, score, t, spawnT, best=0, last=0, shake=0;
+try { best = +localStorage.getItem('kashta_best')||0; } catch(e){}
+
+function reset(){ fire={x:W/2,tx:W/2}; items=[]; sparks=[]; heat=70; score=0; t=0; spawnT=0; }
+
+function spawn(){
+  const diff = Math.min(1, t/60);
+  const bad = Math.random() < 0.28 + diff*0.25;
+  const k = bad ? BAD[Math.random()<0.7?0:1] : GOOD[Math.floor(Math.random()*GOOD.length)];
+  items.push({...k, bad, x: 24 + Math.random()*(W-48), y:-30, vy: 130 + Math.random()*60 + diff*170, wob:Math.random()*6, size: bad&&k.e==='🌪️'?40:32});
+}
+
+function burst(x,y,col,n){ for(let i=0;i<n;i++) sparks.push({x,y,vx:(Math.random()-.5)*220,vy:-Math.random()*260,l:.6+Math.random()*.4,c:col}); }
+
+function update(dt){
+  t += dt; score += dt*10*(1+Math.min(2,t/40));
+  fire.x += (fire.tx-fire.x)*Math.min(1,dt*14);
+  heat -= dt*(5 + Math.min(9,t/8));
+  spawnT -= dt;
+  if(spawnT<=0){ spawn(); spawnT = Math.max(0.28, 0.85 - t/90); }
+  const fy = H - 120;
+  for(const it of items){
+    it.y += it.vy*dt; it.x += Math.sin(t*2+it.wob)*(it.e==='🌪️'?70:12)*dt;
+    if(!it.hit && Math.abs(it.x-fire.x) < 46 && Math.abs(it.y-fy) < 40){
+      it.hit = true; heat = Math.max(0,Math.min(100, heat+it.v));
+      if(it.bad){ burst(it.x,fy,'#7fd3ff',14); shake=.25; navigator.vibrate&&navigator.vibrate(40); }
+      else { score += it.p*15; burst(it.x,fy,'#ffb84d',18); }
+    }
+  }
+  items = items.filter(i=>!i.hit && i.y < H+40);
+  for(const s of sparks){ s.x+=s.vx*dt; s.y+=s.vy*dt; s.vy+=500*dt; s.l-=dt; }
+  sparks = sparks.filter(s=>s.l>0);
+  if(Math.random()<dt*25*heat/100) sparks.push({x:fire.x+(Math.random()-.5)*30,y:fy-20,vx:(Math.random()-.5)*40,vy:-80-Math.random()*120,l:.8,c:'#ff8a3d'});
+  shake = Math.max(0, shake-dt);
+  if(heat<=0) end();
+  $('score').textContent = Math.floor(score);
+  $('heat').style.width = heat+'%';
+}
+
+function draw(){
+  const g = ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,'#070a1c'); g.addColorStop(.65,'#1b1440'); g.addColorStop(1,'#3a2210');
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  ctx.save(); if(shake) ctx.translate((Math.random()-.5)*10,(Math.random()-.5)*6);
+  for(const s of stars){ ctx.globalAlpha=.4+.6*Math.abs(Math.sin(performance.now()/900+s.t)); ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(s.x*W,s.y*H,s.r,0,7); ctx.fill(); }
+  ctx.globalAlpha=1;
+  ctx.fillStyle='#f6e7b0'; ctx.beginPath(); ctx.arc(W*.8,H*.13,22,0,7); ctx.fill(); ctx.fillStyle='#070a1c'; ctx.beginPath(); ctx.arc(W*.8+9,H*.13-5,20,0,7); ctx.fill();
+  // dunes
+  ctx.fillStyle='#2a1a10'; ctx.beginPath(); ctx.moveTo(0,H*.72);
+  for(let x=0;x<=W;x+=20) ctx.lineTo(x,H*.72+Math.sin(x/120)*18); ctx.lineTo(W,H); ctx.lineTo(0,H); ctx.fill();
+  // tent (bait sha'ar)
+  ctx.fillStyle='#120b07'; ctx.beginPath(); const tx=W*.15, ty=H*.72; ctx.moveTo(tx-60,ty+10); ctx.lineTo(tx-40,ty-30); ctx.lineTo(tx+40,ty-36); ctx.lineTo(tx+70,ty+10); ctx.fill();
+  ctx.fillStyle='#4a2a12'; ctx.fillRect(0,H-70,W,70);
+  // fire glow
+  const fy = H-120, r = 40+heat*1.4;
+  const gl = ctx.createRadialGradient(fire.x,fy,5,fire.x,fy,r*2); gl.addColorStop(0,`rgba(255,150,60,${.25+heat/250})`); gl.addColorStop(1,'rgba(255,150,60,0)');
+  ctx.fillStyle=gl; ctx.beginPath(); ctx.arc(fire.x,fy,r*2,0,7); ctx.fill();
+  // pit
+  ctx.fillStyle='#5b5b66'; for(let i=-2;i<=2;i++){ ctx.beginPath(); ctx.ellipse(fire.x+i*18,fy+26,11,7,0,0,7); ctx.fill(); }
+  // flames
+  const fh = 10 + heat*0.75, now=performance.now()/120;
+  for(let i=0;i<3;i++){
+    const c=['#ff3b1f','#ff8a1f','#ffe066'][i], s=1-i*.28;
+    ctx.fillStyle=c; ctx.beginPath(); ctx.moveTo(fire.x-34*s,fy+20);
+    ctx.quadraticCurveTo(fire.x-30*s+Math.sin(now+i)*4,fy-fh*s*.5,fire.x+Math.sin(now*1.3+i)*6,fy+20-fh*s);
+    ctx.quadraticCurveTo(fire.x+30*s+Math.cos(now+i)*4,fy-fh*s*.5,fire.x+34*s,fy+20); ctx.fill();
+  }
+  ctx.font='28px serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  if(state==='play') ctx.fillText('🫖', fire.x+56, fy+16);
+  for(const it of items){ ctx.font=it.size+'px serif'; ctx.fillText(it.e,it.x,it.y); }
+  for(const s of sparks){ ctx.globalAlpha=Math.max(0,s.l); ctx.fillStyle=s.c; ctx.fillRect(s.x,s.y,3,3); }
+  ctx.globalAlpha=1; ctx.restore();
+}
+
+function loop(now){
+  const dt = Math.min(0.05,(now-last)/1000||0); last = now;
+  if(state==='play') update(dt);
+  draw(); requestAnimationFrame(loop);
+}
+
+function start(){ reset(); state='play'; $('start').classList.add('hide'); $('over').classList.add('hide'); $('hud').style.display='flex'; }
+function end(){
+  state='over'; const s=Math.floor(score);
+  if(s>best){ best=s; try{localStorage.setItem('kashta_best',best)}catch(e){} }
+  $('final').textContent=s; $('best').textContent=best;
+  const L=T[lang].lines; $('line').textContent=L[Math.min(L.length-1,Math.floor(s/400))];
+  $('over').classList.remove('hide'); $('hud').style.display='none';
+}
+$('play').onclick=start; $('again').onclick=start;
+$('share').onclick=async()=>{
+  const text=T[lang].shareText(Math.floor(score)), url=location.href;
+  try{ if(navigator.share){ await navigator.share({title:'Kashta Fire',text,url}); return; } }catch(e){ return; }
+  try{ await navigator.clipboard.writeText(text+' '+url); $('share').textContent=T[lang].shared; }catch(e){}
+};
+function move(x){ if(state==='play') fire.tx=Math.max(40,Math.min(W-40,x)); }
+cv.addEventListener('pointerdown',e=>move(e.clientX)); cv.addEventListener('pointermove',e=>move(e.clientX));
+addEventListener('keydown',e=>{ if(state!=='play') return; if(e.key==='ArrowLeft') fire.tx=Math.max(40,fire.tx-60); if(e.key==='ArrowRight') fire.tx=Math.min(W-40,fire.tx+60); });
+reset(); requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
