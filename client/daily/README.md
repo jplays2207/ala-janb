@@ -10,6 +10,8 @@ A new mini-game every day, skinned on something trending. Live at `/daily/` on b
 
 ## Daily recipe
 
+Runs every day at 06:47 Riyadh time as a scheduled task. If `games.json` already has an entry for today's date, stop: today's drop is done.
+
 1. **Find the trend.** Search the web for what is trending heavily today (global news, TikTok/X trends, Gulf/Saudi news, sport, pop culture). Pick one that is fun to play with.
    - Skip: deaths, disasters, wars, crimes, illness, politics that divide people, anything about religion.
    - No real people's faces, names as characters, or likeness. No logos. Parody of the *vibe* is fine.
